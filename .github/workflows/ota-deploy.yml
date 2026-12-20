@@ -112,12 +112,22 @@ jobs:
           for TARGET in patient pro; do
             URL="https://github.com/${REPO}/releases/download/${TAG}/update-bundle-${TARGET}-v${VER}.zip"
             BODY=$(node -e "console.log(JSON.stringify({ version: process.argv[1], target: process.argv[2], bundle_url: process.argv[3], description: process.argv[4], is_mandatory: process.argv[5] === 'true' }))" "$VER" "$TARGET" "$URL" "$DESC" "$MANDATORY")
-            curl -sf -X POST "${VITE_SUPABASE_URL}/rest/v1/app_versions" \
-              -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
-              -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
-              -H "Content-Type: application/json" \
-              -H "Prefer: return=minimal" \
-              -d "$BODY"
+            if [[ "$SUPABASE_SERVICE_ROLE_KEY" == sb_secret_* ]]; then
+              # New Supabase secret keys must ONLY be sent in the apikey header (not Authorization: Bearer)
+              curl -sf -X POST "${VITE_SUPABASE_URL}/rest/v1/app_versions" \
+                -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+                -H "Content-Type: application/json" \
+                -H "Prefer: return=minimal" \
+                -d "$BODY"
+            else
+              # Legacy service_role JWT keys
+              curl -sf -X POST "${VITE_SUPABASE_URL}/rest/v1/app_versions" \
+                -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+                -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+                -H "Content-Type: application/json" \
+                -H "Prefer: return=minimal" \
+                -d "$BODY"
+            fi
             echo "✅ Registered ${TARGET} v${VER} -> ${URL}" >> "$GITHUB_STEP_SUMMARY"
           done
 
