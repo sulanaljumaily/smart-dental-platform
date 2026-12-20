@@ -3,6 +3,7 @@ import { BrowserRouter, HashRouter, Routes, Route, Navigate, Outlet, useLocation
 import { isNativeApp } from './lib/platform';
 import { initNativeOAuthBridge } from './lib/nativeOAuth';
 import { initSyncService } from './lib/offline/syncService';
+import { initAutoUpdater } from './lib/autoUpdater';
 
 // في بيئة الويب: استخدام BrowserRouter للمسارات النظيفة وأرشفة Google SEO الكاملة
 // في بيئة التطبيقات الأصلية (أندرويد / آيفون / ويندوز): استخدام HashRouter لاستقرار نظام الملفات المحلي
@@ -37,6 +38,7 @@ import { RegisterPage } from './pages/auth/RegisterPage';
 import { PatientLoginPage } from './pages/auth/PatientLoginPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { PrivacyPolicyPage } from './pages/auth/PrivacyPolicyPage';
+import { DeleteAccountPage } from './pages/auth/DeleteAccountPage';
 import { TermsOfServicePage } from './pages/auth/TermsOfServicePage';
 import { DesktopContextMenu } from './components/common/DesktopContextMenu';
 import { NativeBackButtonHandler } from './components/common/NativeBackButtonHandler';
@@ -313,6 +315,7 @@ function AppContent() {
         />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="/delete-account" element={<DeleteAccountPage />} />
         <Route path="/terms-of-service" element={<TermsOfServicePage />} />
 
         {/* Patient Routes */}
@@ -446,6 +449,7 @@ function App() {
   useEffect(() => {
     initNativeOAuthBridge();
     initSyncService();
+    initAutoUpdater();
   }, []);
   return (
     <LanguageProvider>

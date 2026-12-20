@@ -39,6 +39,7 @@ import { BottomNavigation } from '../../components/layout/BottomNavigation';
 import { BentoStatCard } from '../../components/dashboard/BentoStatCard';
 import { HorizontalCalendar } from '../../components/calendar/HorizontalCalendar';
 import { Card } from '../../components/common/Card';
+import { AccountDeletionCard } from '../../components/common/AccountDeletionCard';
 import { supabase } from '../../lib/supabase';
 import { formatDate } from '../../lib/utils';
 import { isSameDay, parseISO, isBefore, startOfDay, differenceInDays, isAfter, subDays } from 'date-fns';
@@ -505,6 +506,11 @@ export const PatientDashboard: React.FC = () => {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Google Play Mandatory In-App Account Deletion */}
+            <div className="mt-6">
+              <AccountDeletionCard />
             </div>
           </div>
         )}

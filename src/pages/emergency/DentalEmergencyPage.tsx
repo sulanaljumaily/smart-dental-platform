@@ -480,7 +480,13 @@ export const DentalEmergencyPage: React.FC = () => {
           )}
         </div>
 
-
+        {/* Medical Disclaimer (Google Play Health Apps Compliance) */}
+        <div className="mt-4 rounded-xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-start gap-2.5 text-right">
+          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <p className="text-xs text-amber-900 leading-relaxed">
+            <strong>إخلاء مسؤولية طبي:</strong> هذه الإرشادات للتوعية والإسعاف الأولي المؤقت فقط ولا تُعد بديلاً عن التشخيص أو العلاج الطبي المباشر. في الحالات الحرجة (نزيف لا يتوقف، صعوبة في التنفس أو البلع، أو تورم متسارع) يرجى التوجه فوراً إلى أقرب مركز طوارئ.
+          </p>
+        </div>
       </div>
     </div>
   );

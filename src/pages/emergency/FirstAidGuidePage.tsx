@@ -269,6 +269,16 @@ export const FirstAidGuidePage: React.FC = () => {
         <meta property="og:url" content="https://dental-platform.com/emergency/first-aid" />
       </Helmet>
 
+      {/* Medical Disclaimer (Google Play Health Apps Compliance) */}
+      <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5">
+        <div className="container mx-auto max-w-4xl flex items-start gap-2 text-right">
+          <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <p className="text-[11px] sm:text-xs text-amber-900 leading-relaxed">
+            <strong>إخلاء مسؤولية طبي:</strong> المعلومات الواردة في دليل الإسعافات الأولية إرشادية فقط ولا تغني عن مراجعة طبيب الأسنان أو خدمات الطوارئ الطبية.
+          </p>
+        </div>
+      </div>
+
       {/* Hero Section */}
       <div className="bg-white border-b border-gray-200">
         <div className="container mx-auto px-4 py-4 md:py-5">

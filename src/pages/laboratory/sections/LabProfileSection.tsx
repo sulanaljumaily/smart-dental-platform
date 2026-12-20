@@ -10,6 +10,7 @@ import {
 import { Card } from '../../../components/common/Card';
 import { BentoStatCard } from '../../../components/dashboard/BentoStatCard';
 import { NotificationsList } from '../../../components/common/NotificationsList';
+import { AccountDeletionCard } from '../../../components/common/AccountDeletionCard';
 import { SocialBadges } from '../../../components/auth/SocialBadges';
 
 import { supabase } from '../../../lib/supabase';
@@ -755,6 +756,9 @@ export const LabProfileSection: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Google Play Mandatory In-App Account Deletion */}
+      <AccountDeletionCard />
     </div>
   );
 

@@ -1256,6 +1256,14 @@ ${GOVERNORATES.join('، ')}
           )}
         </div>
 
+        {/* Medical Disclaimer Banner (Google Play Health Apps Compliance) */}
+        <div className="bg-blue-50/80 border-b border-blue-100 px-4 py-2 flex items-center gap-2 text-right shrink-0" dir="rtl">
+          <AlertCircle className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+          <p className="text-[11px] font-medium text-blue-900 leading-snug">
+            إخلاء مسؤولية طبي: المعلومات المقدّمة من المساعد الذكي للتوعية والإرشاد الأولي فقط ولا تُغني عن الفحص السريري أو استشارة طبيب الأسنان المختص أو خدمات الطوارئ.
+          </p>
+        </div>
+
         {/* Offline Notice Banner */}
         {typeof navigator !== 'undefined' && !navigator.onLine && (
           <div className="bg-amber-50 border-b border-amber-200 px-4 py-2.5 flex items-center gap-2.5 text-right shrink-0">

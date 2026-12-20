@@ -19,6 +19,7 @@ import { supabase } from '../../lib/supabase';
 import { IRAQI_GOVERNORATES } from '../../utils/location';
 import { toast } from 'sonner';
 import { SocialBadges } from '../../components/auth/SocialBadges';
+import { AccountDeletionCard } from '../../components/common/AccountDeletionCard';
 
 const SubscriptionCard: React.FC = () => {
   const navigate = useNavigate();
@@ -716,6 +717,9 @@ export const DoctorProfilePage: React.FC = () => {
               </div>
             </div>
           </Card>
+
+          {/* Google Play Mandatory In-App Account Deletion */}
+          <AccountDeletionCard />
         </div>
       )}
     </div>

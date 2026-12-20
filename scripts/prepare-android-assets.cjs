@@ -791,4 +791,81 @@ public class NotificationBootReceiver extends BroadcastReceiver {
   }
 }
 
+// 10. Configure Release Signing, Versioning & targetSdkVersion Compliance (Google Play AAB)
+const appBuildGradlePath = path.join(projectRoot, 'android', 'app', 'build.gradle');
+const variablesGradlePath = path.join(projectRoot, 'android', 'variables.gradle');
+
+if (fs.existsSync(variablesGradlePath)) {
+  let varsContent = fs.readFileSync(variablesGradlePath, 'utf8');
+  const targetMatch = varsContent.match(/targetSdkVersion\s*=\s*(\d+)/);
+  if (targetMatch) {
+    const currentTarget = Number(targetMatch[1]);
+    if (currentTarget < 35) {
+      varsContent = varsContent.replace(/targetSdkVersion\s*=\s*\d+/, 'targetSdkVersion = 35');
+      fs.writeFileSync(variablesGradlePath, varsContent, 'utf8');
+      console.log(`[prepare-android-assets] Upgraded targetSdkVersion from ${currentTarget} to 35`);
+    } else {
+      console.log(`[prepare-android-assets] targetSdkVersion verified: ${currentTarget} (>= 35)`);
+    }
+  }
+}
+
+if (fs.existsSync(appBuildGradlePath)) {
+  let gradleContent = fs.readFileSync(appBuildGradlePath, 'utf8');
+  let gradleModified = false;
+
+  const envVersionCode = parseInt(process.env.ANDROID_VERSION_CODE || '', 10);
+  if (!Number.isNaN(envVersionCode) && envVersionCode > 0) {
+    gradleContent = gradleContent.replace(/versionCode\s+\d+/, `versionCode ${envVersionCode}`);
+    gradleModified = true;
+    console.log(`[prepare-android-assets] Set Android versionCode = ${envVersionCode}`);
+  }
+
+  const envVersionName = (process.env.ANDROID_VERSION_NAME || '').trim();
+  if (envVersionName) {
+    gradleContent = gradleContent.replace(/versionName\s+"[^"]*"/, `versionName "${envVersionName}"`);
+    gradleModified = true;
+    console.log(`[prepare-android-assets] Set Android versionName = "${envVersionName}"`);
+  }
+
+  const keystorePath = path.join(projectRoot, 'android', 'app', 'release.keystore');
+  const hasSigningEnv =
+    fs.existsSync(keystorePath) &&
+    Boolean(process.env.ANDROID_KEYSTORE_PASSWORD) &&
+    Boolean(process.env.ANDROID_KEY_ALIAS) &&
+    Boolean(process.env.ANDROID_KEY_PASSWORD);
+
+  if (hasSigningEnv) {
+    if (!gradleContent.includes('signingConfigs {')) {
+      const signingBlock = `    signingConfigs {
+        release {
+            storeFile file('release.keystore')
+            storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('ANDROID_KEY_ALIAS')
+            keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+        }
+    }
+    buildTypes {`;
+      gradleContent = gradleContent.replace(/    buildTypes\s*\{/, signingBlock);
+      gradleModified = true;
+    }
+
+    if (!gradleContent.includes('signingConfig signingConfigs.release')) {
+      gradleContent = gradleContent.replace(
+        /(buildTypes\s*\{[\s\S]*?release\s*\{)/,
+        `$1\n            signingConfig signingConfigs.release`
+      );
+      gradleModified = true;
+    }
+
+    console.log('[prepare-android-assets] Configured release signingConfigs using release.keystore and env secrets');
+  } else {
+    console.log('[prepare-android-assets] Release keystore/env secrets not present — skipping release signing injection');
+  }
+
+  if (gradleModified) {
+    fs.writeFileSync(appBuildGradlePath, gradleContent, 'utf8');
+  }
+}
+
 console.log('[prepare-android-assets] Android assets configuration completed successfully.');

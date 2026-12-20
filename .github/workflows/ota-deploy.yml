@@ -1,24 +1,40 @@
 name: Over-The-Air (OTA) Live Update Deploy
 
 on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - 'src-tauri/**'
+      - '*.md'
+      - '.github/workflows/windows-build.yml'
+      - '.github/workflows/ios-build.yml'
+      - '.github/workflows/android-build.yml'
   workflow_dispatch:
     inputs:
-      target:
-        description: 'Target Application'
-        required: true
-        default: 'pro'
-        type: choice
-        options:
-          - pro
-          - patient
       version:
-        description: 'Version string (e.g. 1.0.1)'
-        required: true
-        default: '1.0.1'
+        description: 'Version string (e.g. 1.0.5)'
+        required: false
+        default: ''
+      description:
+        description: 'Update description shown to users'
+        required: false
+        default: 'تحسينات وإصلاحات جديدة للمنصة'
+      is_mandatory:
+        description: 'Mark update as mandatory'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
 
 jobs:
   ota-bundle:
     runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: https://nhueyaeyutfmadbgghfe.supabase.co
+      VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5odWV5YWV5dXRmbWFkYmdnaGZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4MzcwNTYsImV4cCI6MjA4NDQxMzA1Nn0.56MIbpOtVu9b_fwEyo-hvlxGxA_E5c-nU7q1MSfTg-g
 
     steps:
       - name: Checkout Code
@@ -38,23 +54,77 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile
 
-      - name: Build Web Target
+      - name: Resolve OTA Version & Tag
+        id: meta
         run: |
-          if [ "${{ github.event.inputs.target }}" = "patient" ]; then
-            pnpm run build:patient
-          else
-            pnpm run build:pro
+          VER="${{ github.event.inputs.version }}"
+          if [ -z "$VER" ]; then
+            VER="1.0.${{ github.run_number }}"
           fi
+          TAG="ota-v${VER}"
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
-      - name: Create Update Zip Bundle
+      - name: Build & Zip Patient OTA Bundle
         run: |
+          pnpm run build:patient
           cd dist
-          zip -r ../update-bundle-${{ github.event.inputs.target }}-v${{ github.event.inputs.version }}.zip .
+          zip -r "../update-bundle-patient-v${{ steps.meta.outputs.version }}.zip" .
+          cd ..
+
+      - name: Build & Zip Pro OTA Bundle
+        run: |
+          rm -rf dist
+          pnpm run build:pro
+          cd dist
+          zip -r "../update-bundle-pro-v${{ steps.meta.outputs.version }}.zip" .
           cd ..
           ls -lh *.zip
 
-      - name: Upload OTA Bundle Artifact
+      - name: Publish Bundles to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "OTA Live Update v${{ steps.meta.outputs.version }}"
+          body: "Automated OTA live update bundles for Dental Platform (Pro & Patient)."
+          files: |
+            update-bundle-patient-v${{ steps.meta.outputs.version }}.zip
+            update-bundle-pro-v${{ steps.meta.outputs.version }}.zip
+
+      - name: Register OTA Versions in Supabase (app_versions)
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          UPDATE_DESC: ${{ github.event.inputs.description }}
+          IS_MANDATORY: ${{ github.event.inputs.is_mandatory }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "⚠️ SUPABASE_SERVICE_ROLE_KEY secret is not set — skipping automatic registration in public.app_versions." >> "$GITHUB_STEP_SUMMARY"
+            echo "Add SUPABASE_SERVICE_ROLE_KEY in GitHub Secrets so mobile apps automatically pick up new GitHub Release OTA bundles." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          DESC="${UPDATE_DESC:-تحسينات وإصلاحات جديدة للمنصة}"
+          MANDATORY="${IS_MANDATORY:-false}"
+          TAG="${{ steps.meta.outputs.tag }}"
+          VER="${{ steps.meta.outputs.version }}"
+          REPO="${{ github.repository }}"
+
+          for TARGET in patient pro; do
+            URL="https://github.com/${REPO}/releases/download/${TAG}/update-bundle-${TARGET}-v${VER}.zip"
+            BODY=$(node -e "console.log(JSON.stringify({ version: process.argv[1], target: process.argv[2], bundle_url: process.argv[3], description: process.argv[4], is_mandatory: process.argv[5] === 'true' }))" "$VER" "$TARGET" "$URL" "$DESC" "$MANDATORY")
+            curl -sf -X POST "${VITE_SUPABASE_URL}/rest/v1/app_versions" \
+              -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+              -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+              -H "Content-Type: application/json" \
+              -H "Prefer: return=minimal" \
+              -d "$BODY"
+            echo "✅ Registered ${TARGET} v${VER} -> ${URL}" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Upload OTA Bundle Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ota-bundle-${{ github.event.inputs.target }}-v${{ github.event.inputs.version }}
-          path: update-bundle-${{ github.event.inputs.target }}-v${{ github.event.inputs.version }}.zip
+          name: ota-bundles-v${{ steps.meta.outputs.version }}
+          path: |
+            update-bundle-patient-v${{ steps.meta.outputs.version }}.zip
+            update-bundle-pro-v${{ steps.meta.outputs.version }}.zip

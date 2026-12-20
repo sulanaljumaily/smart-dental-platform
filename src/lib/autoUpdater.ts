@@ -3,6 +3,7 @@
  * يُتيح تحديث ملفات التطبيق (JS/CSS) هوائياً في الخلفية بدون الحاجة لرفع حزمة جديدة إلى المتاجر
  */
 import { Capacitor } from '@capacitor/core';
+import { toast } from 'sonner';
 import { supabase } from './supabase';
 
 export const initAutoUpdater = async (): Promise<void> => {
@@ -46,9 +47,28 @@ export const initAutoUpdater = async (): Promise<void> => {
       });
 
       if (downloaded?.id) {
-        // تعيين الحزمة الجديدة لتعمل عند إعادة فتح التطبيق
-        await CapacitorUpdater.set({ id: downloaded.id });
-        console.log(`[AutoUpdater] Update v${latest.version} successfully downloaded and set ✅`);
+        // جدولة الحزمة الجديدة لتُطبّق تلقائياً عند إعادة فتح التطبيق (مع حماية Auto-Rollback)
+        // واستخدام next() بدلاً من set() لتجنّب إعادة التحميل المفاجئ أثناء عمل المستخدم
+        await CapacitorUpdater.next({ id: downloaded.id });
+        console.log(`[AutoUpdater] Update v${latest.version} downloaded and queued via next() ✅`);
+
+        toast.info(
+          latest.is_mandatory
+            ? `يتوفر تحديث مهم جديد (v${latest.version})`
+            : `تم تحميل تحديث جديد (v${latest.version})`,
+          {
+            description: latest.description || 'اضغط لتطبيق التحديث فوراً أو سيُطبّق تلقائياً عند إعادة فتح التطبيق.',
+            duration: latest.is_mandatory ? 15000 : 8000,
+            action: {
+              label: 'تحديث الآن',
+              onClick: () => {
+                CapacitorUpdater.reload().catch(() => {
+                  CapacitorUpdater.set({ id: downloaded.id }).catch(() => {});
+                });
+              },
+            },
+          }
+        );
       }
     }
   } catch (err) {

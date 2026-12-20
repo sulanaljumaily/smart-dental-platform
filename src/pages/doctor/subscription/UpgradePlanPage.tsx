@@ -15,9 +15,11 @@ import { toast } from 'sonner';
 
 import { useDoctorSubscription } from '../../../hooks/useDoctorSubscription';
 import { sendRoleNotification } from '../../../lib/notifications';
+import { isMobileApp } from '../../../lib/platform';
 
 export const UpgradePlanPage: React.FC = () => {
     const navigate = useNavigate();
+    const isNativeMobile = isMobileApp();
     const { plans: fetchedPlans, coupons } = useAdminSubscriptions();
     const { subscription } = useDoctorSubscription();
     const { paymentMethods, agents } = useAdminData();
@@ -198,6 +200,81 @@ export const UpgradePlanPage: React.FC = () => {
                         </Link>
                     </div>
                 </Card>
+            </div>
+        );
+    }
+
+    // Google Play Billing Policy Compliance:
+    // On native mobile apps, do not display external digital subscription checkout/payment flows.
+    if (isNativeMobile) {
+        return (
+            <div className="min-h-screen bg-gradient-to-b from-slate-50 to-gray-100/80 py-6 px-4" dir="rtl">
+                <div className="max-w-2xl mx-auto space-y-5">
+                    <button
+                        type="button"
+                        onClick={handleGoBack}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 text-sm font-bold shadow-xs cursor-pointer"
+                    >
+                        <ArrowRight className="w-4 h-4" />
+                        <span>رجوع</span>
+                    </button>
+
+                    <Card className="p-6 sm:p-8 text-right space-y-5 border border-blue-100 bg-white">
+                        <div className="flex items-start gap-3.5">
+                            <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                                <Shield className="w-6 h-6" />
+                            </div>
+                            <div>
+                                <h1 className="text-xl font-black text-gray-900">حالة باقة العيادة</h1>
+                                <p className="text-sm text-gray-600 mt-1 leading-relaxed">
+                                    تتم إدارة اشتراكات وحصص حسابات العيادات من خلال نظام إدارة المنصة الخاص بالمؤسسات الطبية.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+                            <div className="flex items-center justify-between text-sm">
+                                <span className="text-gray-500 font-medium">الباقة الحالية</span>
+                                <span className="font-black text-blue-700">{subscription?.plan?.name || 'الباقة الأساسية'}</span>
+                            </div>
+                            <div className="flex items-center justify-between text-sm">
+                                <span className="text-gray-500 font-medium">الحالة</span>
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200">
+                                    <CheckCircle className="w-3.5 h-3.5" />
+                                    مفعّلة
+                                </span>
+                            </div>
+                        </div>
+
+                        {subscription?.plan?.features?.length > 0 && (
+                            <div>
+                                <h2 className="text-sm font-bold text-gray-800 mb-2">مزايا باقتك الحالية</h2>
+                                <ul className="space-y-1.5">
+                                    {subscription.plan.features.map((feature: string, idx: number) => (
+                                        <li key={idx} className="flex items-start gap-2 text-xs text-gray-700">
+                                            <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                                            <span>{feature}</span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+
+                        <div className="rounded-xl bg-blue-50/70 border border-blue-100 p-3.5 text-xs text-blue-900 leading-relaxed flex items-start gap-2">
+                            <Info className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                            <span>لا يتضمن هذا التطبيق عمليات شراء أو دفع إلكتروني لاشتراكات رقمية داخل نسخة الهاتف.</span>
+                        </div>
+
+                        <div className="flex gap-2.5 pt-2">
+                            <Link to="/doctor/profile" className="flex-1">
+                                <Button variant="outline" className="w-full">العودة للملف الشخصي</Button>
+                            </Link>
+                            <Link to="/doctor" className="flex-1">
+                                <Button className="w-full">مركز الأطباء</Button>
+                            </Link>
+                        </div>
+                    </Card>
+                </div>
             </div>
         );
     }

@@ -9,11 +9,11 @@ export const PrivacyPolicyPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50">
       <Helmet>
-        <title>سياسة الخصوصية | Dental Platform</title>
-        <meta name="description" content="سياسة الخصوصية وحماية البيانات في منصة طب الأسنان Dental Platform." />
+        <title>سياسة الخصوصية | Dental Platform - منصة طب الأسنان</title>
+        <meta name="description" content="سياسة الخصوصية وحماية البيانات في تطبيقات وموقع منصة طب الأسنان Dental Platform." />
         <link rel="canonical" href="https://dental-platform.com/privacy-policy" />
-        <meta property="og:title" content="سياسة الخصوصية | Dental Platform" />
-        <meta property="og:description" content="سياسة الخصوصية وحماية البيانات في منصة طب الأسنان Dental Platform." />
+        <meta property="og:title" content="سياسة الخصوصية | Dental Platform - منصة طب الأسنان" />
+        <meta property="og:description" content="سياسة الخصوصية وحماية البيانات في تطبيقات وموقع منصة طب الأسنان Dental Platform." />
         <meta property="og:url" content="https://dental-platform.com/privacy-policy" />
       </Helmet>
       {/* Header */}
@@ -34,7 +34,11 @@ export const PrivacyPolicyPage: React.FC = () => {
             <section>
               <h2 className="text-2xl font-bold text-gray-900 mb-4">مقدمة</h2>
               <p className="text-gray-700 leading-relaxed">
-                نحن في SMART نلتزم بحماية خصوصيتك وأمان معلوماتك الشخصية. توضح سياسة الخصوصية هذه كيفية جمع واستخدام وحماية المعلومات التي تقدمها عند استخدام خدماتنا.
+                نحن في <strong>Dental Platform (منصة طب الأسنان)</strong> نلتزم بحماية خصوصيتك وأمان معلوماتك الشخصية.
+                تنطبق سياسة الخصوصية هذه على المنصة الإلكترونية (<span dir="ltr">dental-platform.com</span>) وتطبيق القطاع الطبي
+                (<span dir="ltr">Dental Platform — com.dentalplatform.pro</span>) وتطبيق المراجعين
+                (<span dir="ltr">منصة طب الأسنان — com.dentalplatform.patient</span>) وتطبيق سطح المكتب، وتوضح كيفية جمع
+                واستخدام وحماية المعلومات عند استخدام خدماتنا.
               </p>
             </section>
 
@@ -101,23 +105,48 @@ export const PrivacyPolicyPage: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-bold text-gray-900 mb-4">حقوقك</h2>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">صلاحيات الجهاز والتخزين المحلي</h2>
+              <ul className="list-disc pr-6 space-y-2 text-gray-700 leading-relaxed">
+                <li>
+                  <strong>الموقع الجغرافي (<span dir="ltr">Location</span>):</strong> يُستخدم فقط عند موافقة المستخدم أثناء استخدام الخريطة لعرض أقرب عيادات الأسنان ومراكز الطوارئ، ولا يتم تتبع الموقع في الخلفية أو بيعه لأي طرف ثالث.
+                </li>
+                <li>
+                  <strong>الإشعارات (<span dir="ltr">Notifications</span>):</strong> تُستخدم لإرسال تنبيهات المواعيد، وحالات الطلبات، وإشعارات المجتمع والتحديثات المهمة. يمكنك إيقافها في أي وقت من إعدادات جهازك.
+                </li>
+                <li>
+                  <strong>التخزين المحلي والعمل دون إنترنت:</strong> نحتفظ بنسخة مشفرة/محلية مؤقتة على جهازك لبعض بيانات العيادة لدعم العمل السلس عند انقطاع الاتصال، وتتم مزامنتها تلقائياً عند عودة الإنترنت.
+                </li>
+              </ul>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">إخلاء المسؤولية الطبية</h2>
+              <p className="text-gray-700 leading-relaxed">
+                المحتوى التوعوي، وأدلة الإسعافات الأولية، والمساعد الذكي داخل المنصة تهدف إلى التثقيف والإرشاد الأولي فقط، ولا تُعد بديلاً عن الفحص السريري أو التشخيص الطبي أو العلاج المباشر من طبيب أسنان مختص أو خدمات الطوارئ.
+              </p>
+            </section>
+
+            <section>
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">حقوقك وحذف الحساب</h2>
               <p className="text-gray-700 leading-relaxed mb-3">
                 لديك الحق في:
               </p>
               <ul className="list-disc pr-6 space-y-2 text-gray-700">
-                <li>الوصول إلى معلوماتك الشخصية</li>
-                <li>تصحيح أو تحديث معلوماتك</li>
-                <li>طلب حذف معلوماتك</li>
-                <li>الاعتراض على معالجة معلوماتك</li>
-                <li>سحب موافقتك في أي وقت</li>
+                <li>الوصول إلى معلوماتك الشخصية وتصحيحها أو تحديثها.</li>
+                <li>طلب حذف حسابك وبياناتك الشخصية في أي وقت من داخل إعدادات الملف الشخصي في التطبيق أو عبر{' '}
+                  <Link to="/delete-account" className="text-primary font-bold hover:underline">
+                    صفحة طلب حذف الحساب
+                  </Link>
+                  ، حيث يتم تعطيل الحساب فوراً واكتمال الحذف النهائي خلال 30 يوماً كحد أقصى.
+                </li>
+                <li>الاعتراض على معالجة معلوماتك وسحب موافقتك في أي وقت.</li>
               </ul>
             </section>
 
             <section>
               <h2 className="text-2xl font-bold text-gray-900 mb-4">ملفات تعريف الارتباط (Cookies)</h2>
               <p className="text-gray-700 leading-relaxed">
-                نستخدم ملفات تعريف الارتباط لتحسين تجربتك على المنصة وتحليل استخدام الموقع. يمكنك التحكم في ملفات تعريف الارتباط من خلال إعدادات المتصفح.
+                نستخدم ملفات تعريف الارتباط والتخزين المحلي لتحسين تجربتك على المنصة والحفاظ على جلسة تسجيل الدخول. يمكنك التحكم فيها من خلال إعدادات المتصفح أو الجهاز.
               </p>
             </section>
 
@@ -134,8 +163,9 @@ export const PrivacyPolicyPage: React.FC = () => {
                 لأي استفسارات حول سياسة الخصوصية أو ممارسات حماية البيانات لدينا، يرجى التواصل معنا:
               </p>
               <div className="bg-gray-50 rounded-lg p-4 mt-3 space-y-2 text-gray-700">
-                <p><strong>البريد الإلكتروني:</strong> privacy@smart-dental.com</p>
-                <p><strong>الهاتف:</strong> +964 770 000 0000</p>
+                <p><strong>البريد الإلكتروني:</strong> <a href="mailto:privacy@dental-platform.com" className="text-primary hover:underline" dir="ltr">privacy@dental-platform.com</a></p>
+                <p><strong>الموقع الإلكتروني:</strong> <a href="https://dental-platform.com" className="text-primary hover:underline" dir="ltr">https://dental-platform.com</a></p>
+                <p><strong>طلب حذف الحساب:</strong> <Link to="/delete-account" className="text-primary hover:underline" dir="ltr">https://dental-platform.com/delete-account</Link></p>
                 <p><strong>العنوان:</strong> بغداد، العراق</p>
               </div>
             </section>

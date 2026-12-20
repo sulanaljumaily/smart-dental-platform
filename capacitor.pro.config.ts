@@ -18,6 +18,9 @@ const config: CapacitorConfig = {
       splashFullScreen: true,
       splashImmersive: true,
     },
+    CapacitorUpdater: {
+      autoUpdate: false,
+    },
   },
 };
 

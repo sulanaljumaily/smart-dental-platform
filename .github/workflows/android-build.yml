@@ -1,12 +1,28 @@
-name: Android Dual APK Build
+name: Android Dual AAB & APK Build
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - 'src-tauri/**'
+      - '*.md'
+      - '.github/workflows/windows-build.yml'
+      - '.github/workflows/ios-build.yml'
+      - '.github/workflows/ota-deploy.yml'
   workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Android versionName (e.g. 1.0.0)'
+        required: false
+        default: '1.0.0'
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: https://nhueyaeyutfmadbgghfe.supabase.co
+      VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5odWV5YWV5dXRmbWFkYmdnaGZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4MzcwNTYsImV4cCI6MjA4NDQxMzA1Nn0.56MIbpOtVu9b_fwEyo-hvlxGxA_E5c-nU7q1MSfTg-g
+
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -41,53 +57,137 @@ jobs:
       - name: Install Dependencies
         run: pnpm install --no-frozen-lockfile
 
+      - name: Check Signing Configuration & Version
+        id: meta
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          VERSION_NAME="${{ github.event.inputs.version_name }}"
+          if [ -z "$VERSION_NAME" ]; then
+            VERSION_NAME="1.0.${{ github.run_number }}"
+          fi
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "✅ Release signing secrets detected — building signed .aab & .apk bundles (v${VERSION_NAME}, code ${{ github.run_number }})" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "⚠️ Release signing secrets not configured yet — building debug .apk fallback. Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD to generate signed Google Play .aab bundles." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       # ── 1. بناء وتصدير تطبيق المراجعين (Patient App) ──────────────────────
       - name: Build Patient Web Assets
         run: pnpm run build:patient
-        env:
-          VITE_SUPABASE_URL: https://nhueyaeyutfmadbgghfe.supabase.co
-          VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5odWV5YWV5dXRmbWFkYmdnaGZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4MzcwNTYsImV4cCI6MjA4NDQxMzA1Nn0.56MIbpOtVu9b_fwEyo-hvlxGxA_E5c-nU7q1MSfTg-g
 
-      - name: Sync Patient Capacitor
+      - name: Sync & Prepare Patient Android Project
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          ANDROID_VERSION_NAME: ${{ steps.meta.outputs.version_name }}
         run: |
+          rm -rf android
           cp capacitor.patient.config.ts capacitor.config.ts
-          [ ! -d "android" ] && pnpm exec cap add android
+          pnpm exec cap add android
+          if [ "${{ steps.meta.outputs.signed }}" = "true" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+          fi
           node scripts/prepare-android-assets.cjs
           pnpm exec cap sync android
 
-      - name: Build Patient APK
+      - name: Build Patient AAB / APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ "${{ steps.meta.outputs.signed }}" = "true" ]; then
+            ./gradlew bundleRelease assembleRelease
+            cp app/build/outputs/bundle/release/app-release.aab ../patient-app-release.aab
+            cp app/build/outputs/apk/release/app-release.apk ../patient-app-release.apk
+            rm -f app/release.keystore
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../patient-app.apk
+          fi
           cd ..
-          cp android/app/build/outputs/apk/debug/app-debug.apk patient-app.apk
 
       # ── 2. بناء وتصدير تطبيق القطاع الطبي (Pro App) ───────────────────────
       - name: Build Pro Web Assets
         run: pnpm run build:pro
-        env:
-          VITE_SUPABASE_URL: https://nhueyaeyutfmadbgghfe.supabase.co
-          VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5odWV5YWV5dXRmbWFkYmdnaGZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4MzcwNTYsImV4cCI6MjA4NDQxMzA1Nn0.56MIbpOtVu9b_fwEyo-hvlxGxA_E5c-nU7q1MSfTg-g
 
-      - name: Recreate Android Project for Pro App
+      - name: Sync & Prepare Pro Android Project
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          ANDROID_VERSION_NAME: ${{ steps.meta.outputs.version_name }}
         run: |
           rm -rf android
           cp capacitor.pro.config.ts capacitor.config.ts
           pnpm exec cap add android
+          if [ "${{ steps.meta.outputs.signed }}" = "true" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+          fi
           node scripts/prepare-android-assets.cjs
           pnpm exec cap sync android
 
-      - name: Build Pro APK
+      - name: Build Pro AAB / APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          if [ "${{ steps.meta.outputs.signed }}" = "true" ]; then
+            ./gradlew bundleRelease assembleRelease
+            cp app/build/outputs/bundle/release/app-release.aab ../pro-app-release.aab
+            cp app/build/outputs/apk/release/app-release.apk ../pro-app-release.apk
+            rm -f app/release.keystore
+          else
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../pro-app.apk
+          fi
           cd ..
-          cp android/app/build/outputs/apk/debug/app-debug.apk pro-app.apk
 
-      # ── 3. رفع ملفات APK الجاهزة ──────────────────────────────────────────
-      - name: Upload Both APKs as Artifacts
+      # ── 3. تنظيف احتياطي لأي نسخة مؤقتة من المفتاح ────────────────────────
+      - name: Cleanup Keystore
+        if: always()
+        run: rm -f android/app/release.keystore
+
+      # ── 4. رفع الحزم الجاهزة ──────────────────────────────────────────────
+      - name: Upload Signed Google Play AAB Bundles
+        if: steps.meta.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dental-platform-android-aab
+          path: |
+            patient-app-release.aab
+            pro-app-release.aab
+
+      - name: Upload Signed Release APKs
+        if: steps.meta.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dental-platform-android-apks
+          path: |
+            patient-app-release.apk
+            pro-app-release.apk
+
+      - name: Upload Debug APKs (Fallback)
+        if: steps.meta.outputs.signed != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: dental-platform-android-apks

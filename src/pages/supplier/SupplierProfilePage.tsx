@@ -12,6 +12,7 @@ import { NotificationsList } from '../../components/common/NotificationsList';
 import { supabase } from '../../lib/supabase';
 import { IRAQI_GOVERNORATES, formatLocation } from '../../utils/location';
 import { SocialBadges } from '../../components/auth/SocialBadges';
+import { AccountDeletionCard } from '../../components/common/AccountDeletionCard';
 
 export const SupplierProfilePage: React.FC = () => {
   const { profile, loading, updateProfile } = useSupplierProfile();
@@ -693,6 +694,9 @@ export const SupplierProfilePage: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              {/* Google Play Mandatory In-App Account Deletion */}
+              <AccountDeletionCard />
             </div>
           )}
         </div>
